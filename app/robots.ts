@@ -5,7 +5,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: "*",
       allow: "/",
-      disallow: ["/api/", "/dashboard", "/reports", "/account", "/intake", "/r/"],
+      disallow: ["/api/", "/admin", "/dashboard", "/reports", "/account", "/intake", "/r/"],
     },
     sitemap: "https://newfeeschedule.com/sitemap.xml",
   };

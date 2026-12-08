@@ -23,7 +23,10 @@ export function Header() {
     (p) => pathname === p || pathname?.startsWith(p + "/")
   );
 
-  if (isAppPage) return null;
+  // The internal /admin area has its own header.
+  const isAdminPage = pathname === "/admin" || pathname?.startsWith("/admin/");
+
+  if (isAppPage || isAdminPage) return null;
   if (pathname && MARKETING_ROUTES.includes(pathname)) return null;
 
   return (
