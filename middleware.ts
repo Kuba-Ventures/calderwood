@@ -29,6 +29,15 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
+  // The internal /admin area has its own password lock (lib/admin/guard.ts),
+  // checked by each admin page. It must never fall into the Supabase user
+  // redirect to /login below, never be indexed and never be cached.
+  if (path === "/admin" || path.startsWith("/admin/")) {
+    response.headers.set("X-Robots-Tag", "noindex, nofollow");
+    response.headers.set("Cache-Control", "no-store, must-revalidate");
+    return response;
+  }
+
   if (path === "/login" || path === "/signup") {
     response.headers.set("Cache-Control", "no-store, must-revalidate");
   }
