@@ -9,8 +9,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import { requireAdminPage } from "@/lib/admin/guard";
-import { loadAdminData, type AdminData, type HealthData, type Section } from "@/lib/admin/data";
+import { loadAdminData, type AdminData, type Section } from "@/lib/admin/data";
 import type { WindowValues } from "@/lib/admin/metrics";
+import { parseExtraTestEmails, testReason } from "@/lib/admin/test-orders";
 import {
   formatDate,
   formatDateTime,
@@ -27,6 +28,7 @@ import {
   parseTab,
   pickWindow,
   rangeLong,
+  realHealthIssues,
   type AdminRange,
 } from "@/lib/admin/view";
 
@@ -119,17 +121,6 @@ function PageHead({
   );
 }
 
-/** How many health items need a look. Null when health could not load. */
-function healthIssues(health: HealthData | null): number | null {
-  if (!health) return null;
-  let n = health.unmatchedStripe.length;
-  if (health.ai.ok) n += health.ai.data.latest.filter((c) => c.status !== "working").length;
-  if (health.flagged.ok) n += health.flagged.data.reports.length;
-  if (health.parseProblems.ok) n += health.parseProblems.data.length;
-  if (health.stuck.ok) n += health.stuck.data.length;
-  return n;
-}
-
 // ---------------------------------------------------------------- Page
 
 export default async function AdminPage({
@@ -143,7 +134,8 @@ export default async function AdminPage({
   const range = parseRange(searchParams.range);
   const page = parsePage(searchParams.page);
   const data = await loadAdminData(page);
-  const issues = healthIssues(data.health);
+  const extraTestEmails = parseExtraTestEmails(process.env.ADMIN_TEST_EMAILS);
+  const issues = realHealthIssues(data.health, extraTestEmails);
 
   return (
     <div>
@@ -209,7 +201,7 @@ export default async function AdminPage({
         {tab === "numbers" && <NumbersTab data={data} range={range} issues={issues} />}
         {tab === "practices" && <PracticesTab data={data} range={range} />}
         {tab === "orders" && <OrdersTab data={data} />}
-        {tab === "health" && <HealthTab data={data} />}
+        {tab === "health" && <HealthTab data={data} extraTestEmails={extraTestEmails} />}
 
         <p className="mt-10 text-base text-body">
           Read only. Loaded {formatDateTime(data.generatedAt)}. Reload the page for fresh numbers.
@@ -570,14 +562,14 @@ function HealthCard<T>({
   );
 }
 
-function HealthTab({ data }: { data: AdminData }) {
+function HealthTab({ data, extraTestEmails }: { data: AdminData; extraTestEmails: string[] }) {
   const health = data.health;
   return (
     <section aria-labelledby="health-title">
       <PageHead
         id="health-title"
         title="Health"
-        intro="Things that may need a look: uploads that did not read well, reports flagged Check upload, stuck reports, AI service checks and payments that did not unlock a report."
+        intro="Things that may need a look: uploads that did not read well, reports flagged Check upload, stuck reports, AI service checks and payments that did not unlock a report. Items labeled Test are ours and are left out of the Health count."
       />
       {health === null ? (
         <Empty text="Health checks need the database connection." />
@@ -624,6 +616,7 @@ function HealthTab({ data }: { data: AdminData }) {
                       <li key={r.practiceId} className="text-base text-heading">
                         <span className="font-semibold">{r.name ?? "No name"}</span>{" "}
                         <span className="break-all">{r.email ?? "unknown email"}</span>
+                        <TestPill reason={testReason({ email: r.email }, extraTestEmails)} />
                         {r.pdfUrl && (
                           <>
                             {" "}
@@ -655,6 +648,7 @@ function HealthTab({ data }: { data: AdminData }) {
                         }}
                       />{" "}
                       {p.file}, <span className="break-all">{p.email ?? "unknown practice"}</span>, {formatDate(p.at)}
+                      <TestPill reason={testReason({ email: p.email }, extraTestEmails)} />
                       {p.notes && <span className="block break-words text-body">{p.notes}</span>}
                     </li>
                   ))}
@@ -676,7 +670,8 @@ function HealthTab({ data }: { data: AdminData }) {
                     {d.map((s) => (
                       <li key={s.email} className="text-base text-heading">
                         <span className="font-semibold">{s.name ?? "No name"}</span>{" "}
-                        <span className="break-all">{s.email}</span>,{" "}
+                        <span className="break-all">{s.email}</span>
+                        <TestPill reason={testReason({ email: s.email }, extraTestEmails)} />,{" "}
                         {s.status === "parsing" ? "building report" : "building PDF"}, signed up {formatDate(s.signedUp)}
                       </li>
                     ))}
@@ -716,7 +711,8 @@ function HealthTab({ data }: { data: AdminData }) {
                 {health.unmatchedStripe.map((s) => (
                   <li key={s.sessionId} className="text-base text-heading">
                     <Pill label={{ text: "Not unlocked", tone: "bad" }} />{" "}
-                    <span className="break-all">{s.email ?? "unknown email"}</span>,{" "}
+                    <span className="break-all">{s.email ?? "unknown email"}</span>
+                    <TestPill reason={testReason({ email: s.email, livemode: s.livemode }, extraTestEmails)} />,{" "}
                     {s.amountTotalCents !== null ? formatUsdCents(s.amountTotalCents) : "amount unknown"},{" "}
                     {formatDateTime(s.createdIso)}
                     {!s.livemode && " (test mode)"}
