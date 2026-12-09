@@ -5,9 +5,13 @@ import {
   clearSessionCookieHeaders,
   passwordMatches,
   sessionCookieHeaders,
+  isAllowedEmail,
+  readSession,
   signSession,
-  verifySession,
 } from "./session";
+
+const ALLOW = "finley@qsbsrollover.com, Patrick@QSBSRollover.com ,brady@qsbsrollover.com";
+const ME = "finley@qsbsrollover.com";
 
 const NOW = Date.parse("2026-12-08T12:00:00Z");
 
@@ -25,34 +29,53 @@ describe("passwordMatches", () => {
   });
 });
 
-describe("signSession / verifySession", () => {
-  it("round-trips with the same password", () => {
-    const v = signSession("pw", NOW);
-    expect(verifySession(v, "pw", NOW)).toBe(true);
-    expect(verifySession(v, "pw", NOW + (SESSION_TTL_SECONDS - 5) * 1000)).toBe(true);
+describe("isAllowedEmail", () => {
+  it("matches listed emails, ignoring case and spaces", () => {
+    expect(isAllowedEmail("finley@qsbsrollover.com", ALLOW)).toBe(true);
+    expect(isAllowedEmail("  PATRICK@qsbsrollover.com ", ALLOW)).toBe(true);
+  });
+  it("rejects anyone not listed, and everyone when the list is empty", () => {
+    expect(isAllowedEmail("stranger@qsbsrollover.com", ALLOW)).toBe(false);
+    expect(isAllowedEmail("", ALLOW)).toBe(false);
+    expect(isAllowedEmail(ME, "")).toBe(false);
+    expect(isAllowedEmail(ME, undefined)).toBe(false);
+  });
+});
+
+describe("signSession / readSession", () => {
+  it("round-trips with the same password and returns the email", () => {
+    const v = signSession("pw", "Finley@QSBSRollover.com", NOW);
+    expect(readSession(v, "pw", ALLOW, NOW)).toBe(ME);
+    expect(readSession(v, "pw", ALLOW, NOW + (SESSION_TTL_SECONDS - 5) * 1000)).toBe(ME);
   });
   it("is invalidated by a password change", () => {
-    const v = signSession("old", NOW);
-    expect(verifySession(v, "new", NOW)).toBe(false);
+    const v = signSession("old", ME, NOW);
+    expect(readSession(v, "new", ALLOW, NOW)).toBeNull();
+  });
+  it("is invalidated when the email is removed from the allowlist", () => {
+    const v = signSession("pw", ME, NOW);
+    expect(readSession(v, "pw", "brady@qsbsrollover.com", NOW)).toBeNull();
   });
   it("expires after the TTL", () => {
-    const v = signSession("pw", NOW);
-    expect(verifySession(v, "pw", NOW + (SESSION_TTL_SECONDS + 1) * 1000)).toBe(false);
+    const v = signSession("pw", ME, NOW);
+    expect(readSession(v, "pw", ALLOW, NOW + (SESSION_TTL_SECONDS + 1) * 1000)).toBeNull();
   });
   it("rejects tampered or malformed values", () => {
-    const v = signSession("pw", NOW);
-    const [exp, sig] = v.split(".");
-    expect(verifySession(`${Number(exp) + 3600}.${sig}`, "pw", NOW)).toBe(false);
-    expect(verifySession(`${exp}.${sig}x`, "pw", NOW)).toBe(false);
-    expect(verifySession("garbage", "pw", NOW)).toBe(false);
-    expect(verifySession(".abc", "pw", NOW)).toBe(false);
-    expect(verifySession("12a.abc", "pw", NOW)).toBe(false);
-    expect(verifySession(undefined, "pw", NOW)).toBe(false);
+    const v = signSession("pw", ME, NOW);
+    const [email, exp, sig] = v.split(".");
+    const other = Buffer.from("brady@qsbsrollover.com").toString("base64url");
+    expect(readSession(`${other}.${exp}.${sig}`, "pw", ALLOW, NOW)).toBeNull();
+    expect(readSession(`${email}.${Number(exp) + 3600}.${sig}`, "pw", ALLOW, NOW)).toBeNull();
+    expect(readSession(`${email}.${exp}.${sig}x`, "pw", ALLOW, NOW)).toBeNull();
+    expect(readSession(`${exp}.${sig}`, "pw", ALLOW, NOW)).toBeNull();
+    expect(readSession("garbage", "pw", ALLOW, NOW)).toBeNull();
+    expect(readSession(`${email}.12a.${sig}`, "pw", ALLOW, NOW)).toBeNull();
+    expect(readSession(undefined, "pw", ALLOW, NOW)).toBeNull();
   });
-  it("rejects everything when no password is configured", () => {
-    const v = signSession("pw", NOW);
-    expect(verifySession(v, undefined, NOW)).toBe(false);
-    expect(verifySession(v, "", NOW)).toBe(false);
+  it("never verifies without a configured password", () => {
+    const v = signSession("pw", ME, NOW);
+    expect(readSession(v, undefined, ALLOW, NOW)).toBeNull();
+    expect(readSession(v, "", ALLOW, NOW)).toBeNull();
   });
 });
 
