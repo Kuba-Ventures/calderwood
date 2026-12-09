@@ -18,8 +18,14 @@ export function hasAdminSession(): boolean {
   );
 }
 
-/** For server components: send anyone without a session to the admin login page. */
-export function requireAdminPage(): void {
-  if (!hasAdminSession()) redirect(ADMIN_LOGIN_PATH);
+/**
+ * For server components: send anyone without a session to the admin login
+ * page. Returns the signed-in work email, for display only.
+ */
+export function requireAdminPage(): string {
+  const value = cookies().get(ADMIN_COOKIE_NAME)?.value;
+  const email = readSession(value, process.env.ADMIN_PASSWORD, process.env.ADMIN_ALLOWED_EMAIL_ADDRESSES);
+  if (email === null) redirect(ADMIN_LOGIN_PATH);
+  return email;
 }
 
