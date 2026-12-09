@@ -107,9 +107,9 @@ function PageHead({
   children?: React.ReactNode;
 }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h2 id={id} className="text-4xl font-bold tracking-tighter2 text-heading">
+        <h2 id={id} className="text-3xl font-bold tracking-tighter2 text-heading">
           {title}
         </h2>
         <p className="mt-2 max-w-prose text-lg leading-relaxed text-body">{intro}</p>
@@ -199,7 +199,7 @@ export default async function AdminPage({
         </nav>
       </header>
 
-      <main className="mx-auto max-w-wrap px-4 py-8 sm:px-8 sm:py-10">
+      <main className="mx-auto max-w-wrap px-4 py-6 sm:px-8 sm:py-8">
         {data.setupError && (
           <p role="alert" className="mb-6 rounded-xl border-2 border-red-700 bg-red-50 px-4 py-3 text-lg text-red-900">
             The database is not connected on this deployment: {data.setupError}
@@ -264,7 +264,7 @@ function StatTile({
   return (
     <div className={`${cardClass} p-5`}>
       <h3 className="text-base font-semibold text-body">{title}</h3>
-      <p className="mt-1 text-4xl font-extrabold tracking-tightish text-heading">
+      <p className="mt-1 text-3xl font-extrabold tracking-tightish text-heading">
         {format(value ?? values.all)}
       </p>
       <p className="mt-1 text-base leading-snug text-body">
@@ -272,7 +272,7 @@ function StatTile({
       </p>
       {testValue > 0 && (
         <p className="mt-3 border-t border-line pt-2 text-base text-body">
-          +{format(testValue)} team and test, not counted
+          +{format(testValue)} test, not counted
         </p>
       )}
     </div>
@@ -305,24 +305,24 @@ function NumbersTab({ data, range, issues }: { data: AdminData; range: AdminRang
               : `${formatUsdCents(real.revenueCents.all)} all time`;
           return (
             <>
-              <div className="grid gap-6 rounded-2xl bg-gradient-to-br from-brand to-brand-deep px-6 py-7 text-white sm:px-8 md:grid-cols-[1.2fr_1fr] md:items-end">
+              <div className="grid gap-6 rounded-2xl bg-gradient-to-br from-brand to-brand-deep px-6 py-6 text-white sm:px-8 md:grid-cols-[1.2fr_1fr] md:items-end">
                 <div>
                   <p className="text-lg font-semibold text-indigo-100">
                     Revenue, {range === "all" ? "all time" : when.replace("the last", "last")}
                   </p>
-                  <p className="mt-2 text-6xl font-extrabold leading-none tracking-tighter2 sm:text-7xl">
+                  <p className="mt-2 text-5xl font-extrabold leading-none tracking-tighter2 sm:text-[56px]">
                     {formatUsdCents(revenue)}
                   </p>
                   <p className="mt-3 text-lg text-indigo-100">{compare}</p>
                 </div>
-                <p className="text-xl leading-relaxed text-white">
+                <p className="text-lg leading-relaxed text-white [text-wrap:balance]">
                   {count(paid)} paid {paid === 1 ? "report" : "reports"} and {count(promos)} promo{" "}
                   {promos === 1 ? "unlock" : "unlocks"} from {count(signups)} {signups === 1 ? "signup" : "signups"}
                   {range === "all" ? " so far." : ` in ${when}.`}
                 </p>
               </div>
 
-              <div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <StatTile title="Paid reports" meaning="Unlocked with a card payment." values={real.paid} test={test.paid} range={range} format={count} />
                 <StatTile title="Promo redemptions" meaning="Unlocked for $0 with a promo code." values={real.promos} test={test.promos} range={range} format={count} />
                 <StatTile title="Signups" meaning="Practices that created an account." values={real.signups} test={test.signups} range={range} format={count} />
@@ -345,10 +345,10 @@ function NumbersTab({ data, range, issues }: { data: AdminData; range: AdminRang
           );
         })()}
 
-      <div className="mt-8 grid items-start gap-5 lg:grid-cols-[2fr_1fr]">
+      <div className="mt-6 grid items-start gap-5 lg:grid-cols-[2fr_1fr]">
         <div className={`${cardClass} p-5 sm:p-6`}>
           <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-            <h3 className="text-2xl font-bold text-heading">Newest practices</h3>
+            <h3 className="text-xl font-bold text-heading">Newest practices</h3>
             <Link href={adminHref({ tab: "practices", range })} className={linkClass}>
               See all practices
             </Link>
@@ -377,7 +377,7 @@ function NumbersTab({ data, range, issues }: { data: AdminData; range: AdminRang
         </div>
 
         <div className={`${cardClass} p-5 sm:p-6`}>
-          <h3 className="text-2xl font-bold text-heading">Health</h3>
+          <h3 className="text-xl font-bold text-heading">Health</h3>
           {issues === null ? (
             <p className="mt-2 text-base text-body">Health checks need the database connection.</p>
           ) : (
