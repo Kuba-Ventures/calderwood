@@ -8,6 +8,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { AdminTabs } from "@/app/admin/admin-tabs";
 import { requireAdminPage } from "@/lib/admin/guard";
 import { loadAdminData, type AdminData, type Section } from "@/lib/admin/data";
 import type { WindowValues } from "@/lib/admin/metrics";
@@ -22,7 +23,6 @@ import {
 } from "@/lib/admin/status";
 import {
   ADMIN_RANGES,
-  ADMIN_TABS,
   adminHref,
   parseRange,
   parseTab,
@@ -111,10 +111,10 @@ function PageHead({
   return (
     <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h2 id={id} className="text-3xl font-bold tracking-tighter2 text-heading">
+        <h2 id={id} className="text-2xl font-bold tracking-tightish text-heading">
           {title}
         </h2>
-        <p className="mt-2 max-w-prose text-lg leading-relaxed text-body">{intro}</p>
+        <p className="mt-1 max-w-prose text-base leading-relaxed text-body">{intro}</p>
       </div>
       {children}
     </div>
@@ -137,78 +137,61 @@ export default async function AdminPage({
   const extraTestEmails = parseExtraTestEmails(process.env.ADMIN_TEST_EMAILS);
   const issues = realHealthIssues(data.health, extraTestEmails);
 
-  return (
-    <div>
-      <header className="border-b border-line bg-paper">
-        <div className="mx-auto flex max-w-wrap flex-wrap items-center justify-between gap-4 px-4 pt-5 sm:px-8">
-          <Link href="/admin" className={`flex items-center gap-3 rounded-md ${focusRing}`}>
-            <span className="grid h-11 w-11 place-items-center rounded-xl bg-tint2">
-              <Image src="/logo.png" alt="" width={24} height={28} className="h-7 w-auto" />
-            </span>
-            <span className="text-xl font-bold text-heading">
-              New Fee Schedule admin
-            </span>
-          </Link>
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="hidden text-base text-body md:inline">{email}</span>
-            <a href="/" className={buttonClass}>
-              Site
-            </a>
-            <form method="post" action="/api/admin/logout">
-              <button type="submit" className={buttonClass}>
-                Sign out
-              </button>
-            </form>
-          </div>
-        </div>
-        <nav aria-label="Admin sections" className="mx-auto max-w-wrap overflow-x-auto px-2 sm:px-6">
-          <ul className="mt-3 flex gap-1">
-            {ADMIN_TABS.map((t) => {
-              const on = t.id === tab;
-              return (
-                <li key={t.id} className="flex-none">
-                  <Link
-                    href={adminHref({ tab: t.id, range })}
-                    aria-current={on ? "page" : undefined}
-                    className={`inline-flex min-h-[48px] items-center gap-2 border-b-[3px] px-3 text-lg ${focusRing} ${
-                      on
-                        ? "border-brand font-bold text-heading"
-                        : "border-transparent font-medium text-body hover:text-heading"
-                    }`}
-                  >
-                    {t.label}
-                    {t.id === "health" && issues !== null && issues > 0 && (
-                      <span className="rounded-full bg-amber-100 px-2 text-base font-semibold text-amber-900">
-                        {issues}
-                        <span className="sr-only"> {issues === 1 ? "issue" : "issues"}</span>
-                      </span>
-                    )}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </nav>
-      </header>
-
-      <main className="mx-auto max-w-wrap px-4 py-6 sm:px-8 sm:py-8">
-        {data.setupError && (
-          <p role="alert" className="mb-6 rounded-xl border-2 border-red-700 bg-red-50 px-4 py-3 text-lg text-red-900">
-            The database is not connected on this deployment: {data.setupError}
-          </p>
-        )}
-
-        {tab === "numbers" && <NumbersTab data={data} range={range} issues={issues} />}
-        {tab === "practices" && <PracticesTab data={data} range={range} />}
-        {tab === "orders" && <OrdersTab data={data} />}
-        {tab === "health" && <HealthTab data={data} extraTestEmails={extraTestEmails} />}
-
-        <p className="mt-10 text-base text-body">
-          Read only. Loaded {formatDateTime(data.generatedAt)}. Reload the page for fresh numbers.
-          {data.stripe.mode === "test" && " Stripe on this deployment is in test mode."}
-        </p>
-      </main>
+  const top = (
+    <div className="mx-auto flex max-w-wrap flex-wrap items-center justify-between gap-3 px-4 pt-3 sm:px-8">
+      <a href="/admin" className={`flex items-center gap-2.5 rounded-md ${focusRing}`}>
+        <span className="grid h-9 w-9 place-items-center rounded-lg bg-tint2">
+          <Image src="/logo.png" alt="" width={20} height={24} className="h-6 w-auto" priority />
+        </span>
+        <span className="text-lg font-bold text-heading">New Fee Schedule admin</span>
+      </a>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="hidden text-base text-body md:inline">{email}</span>
+        <a href="/" className={buttonClass}>
+          Site
+        </a>
+        <form method="post" action="/api/admin/logout">
+          <button type="submit" className={buttonClass}>
+            Sign out
+          </button>
+        </form>
+      </div>
     </div>
+  );
+
+  const footer = (
+    <>
+      {data.setupError && (
+        <p role="alert" className="mt-6 rounded-xl border-2 border-red-700 bg-red-50 px-4 py-3 text-base text-red-900">
+          The database is not connected on this deployment: {data.setupError}
+        </p>
+      )}
+      <p className="mt-8 text-base text-body">
+        Read only. Loaded {formatDateTime(data.generatedAt)}. Reload the page for fresh numbers.
+        {data.stripe.mode === "test" && " Stripe on this deployment is in test mode."}
+      </p>
+    </>
+  );
+
+  return (
+    <AdminTabs
+      initialTab={tab}
+      initialRange={range}
+      page={page}
+      issues={issues}
+      top={top}
+      footer={footer}
+      panels={{
+        numbers: {
+          "7d": <NumbersTab data={data} range="7d" issues={issues} />,
+          "30d": <NumbersTab data={data} range="30d" issues={issues} />,
+          all: <NumbersTab data={data} range="all" issues={issues} />,
+        },
+        practices: <PracticesTab data={data} range={range} />,
+        orders: <OrdersTab data={data} />,
+        health: <HealthTab data={data} extraTestEmails={extraTestEmails} />,
+      }}
+    />
   );
 }
 
@@ -220,16 +203,17 @@ function RangeSwitch({ range }: { range: AdminRange }) {
       {ADMIN_RANGES.map((r) => {
         const on = r.id === range;
         return (
-          <Link
+          <a
             key={r.id}
             href={adminHref({ tab: "numbers", range: r.id })}
+            data-range={r.id}
             aria-current={on ? "true" : undefined}
             className={`inline-flex min-h-[44px] items-center rounded-lg px-4 text-base font-semibold ${focusRing} ${
               on ? "bg-brand text-white" : "text-body hover:text-heading"
             }`}
           >
             {r.label}
-          </Link>
+          </a>
         );
       })}
     </nav>
@@ -256,7 +240,7 @@ function StatTile({
   return (
     <div className={`${cardClass} p-5`}>
       <h3 className="text-base font-semibold text-body">{title}</h3>
-      <p className="mt-1 text-3xl font-extrabold tracking-tightish text-heading">
+      <p className="mt-1 text-[28px] font-extrabold leading-tight tracking-tightish text-heading">
         {format(value ?? values.all)}
       </p>
       <p className="mt-1 text-base leading-snug text-body">
@@ -297,17 +281,17 @@ function NumbersTab({ data, range, issues }: { data: AdminData; range: AdminRang
               : `${formatUsdCents(real.revenueCents.all)} all time`;
           return (
             <>
-              <div className="grid gap-6 rounded-2xl bg-gradient-to-br from-brand to-brand-deep px-6 py-6 text-white sm:px-8 md:grid-cols-[1.2fr_1fr] md:items-end">
+              <div className="grid gap-6 rounded-2xl bg-gradient-to-br from-brand to-brand-deep px-6 py-5 text-white sm:px-7 md:grid-cols-[1.2fr_1fr] md:items-end">
                 <div>
-                  <p className="text-lg font-semibold text-indigo-100">
+                  <p className="text-base font-semibold text-indigo-100">
                     Revenue, {range === "all" ? "all time" : when.replace("the last", "last")}
                   </p>
-                  <p className="mt-2 text-5xl font-extrabold leading-none tracking-tighter2 sm:text-[56px]">
+                  <p className="mt-1 text-5xl font-extrabold leading-none tracking-tighter2">
                     {formatUsdCents(revenue)}
                   </p>
-                  <p className="mt-3 text-lg text-indigo-100">{compare}</p>
+                  <p className="mt-2 text-base text-indigo-100">{compare}</p>
                 </div>
-                <p className="text-lg leading-relaxed text-white [text-wrap:balance]">
+                <p className="text-base leading-relaxed text-white [text-wrap:balance] sm:text-lg">
                   {count(paid)} paid {paid === 1 ? "report" : "reports"} and {count(promos)} promo{" "}
                   {promos === 1 ? "unlock" : "unlocks"} from {count(signups)} {signups === 1 ? "signup" : "signups"}
                   {range === "all" ? " so far." : ` in ${when}.`}
@@ -341,9 +325,9 @@ function NumbersTab({ data, range, issues }: { data: AdminData; range: AdminRang
         <div className={`${cardClass} p-5 sm:p-6`}>
           <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
             <h3 className="text-xl font-bold text-heading">Newest practices</h3>
-            <Link href={adminHref({ tab: "practices", range })} className={linkClass}>
+            <a href={adminHref({ tab: "practices", range })} data-tab="practices" className={linkClass}>
               See all practices
-            </Link>
+            </a>
           </div>
           <SectionError section={data.practices} />
           {data.practices.ok &&
@@ -380,9 +364,9 @@ function NumbersTab({ data, range, issues }: { data: AdminData; range: AdminRang
                 : `${issues} ${issues === 1 ? "thing needs" : "things need"} a look.`}
             </p>
           )}
-          <Link href={adminHref({ tab: "health", range })} className={`mt-4 inline-block ${linkClass}`}>
+          <a href={adminHref({ tab: "health", range })} data-tab="health" className={`mt-4 inline-block ${linkClass}`}>
             Open health checks
-          </Link>
+          </a>
         </div>
       </div>
     </section>
